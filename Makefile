@@ -11,7 +11,7 @@ build:
 test:
 	npm test
 
-# A clean install, the build and the tests. CI runs this, then make lint.
+# A clean install, the build and the tests. CI runs make lint, then this.
 check:
 	npm ci
 	$(MAKE) build test
