@@ -203,6 +203,27 @@ export function runWindow(sim: Netsim, p: TcpParams, w: Window): TcpRun {
   return sim.call<TcpRun>("tcp", "run", { ...p, duration_us: Math.max(stop, end + 1), detail: [start, end] })
 }
 
+/**
+ * Where the page opens on this run: its end, with the window of trace that
+ * ends there (the window for the end itself would start at the end and hold
+ * nothing). Where the model caps that trace short of the end, or the sender
+ * is silent at the end (waiting out a timer), the page opens on the last
+ * event before it instead, so "what just happened" always names one.
+ */
+export function openingMoment(sim: Netsim, p: TcpParams): { t: number; w: Window } {
+  const end = p.duration_us
+  const q = windowSpan(p).span / 4
+  for (let back = 1; back <= 40 && end - back * q > -q; back++) {
+    const w = windowFor(p, Math.max(0, end - (back - 1) * q - 1))
+    const d = runWindow(sim, p, w)
+    const own = d.events.filter((e) => e.t >= w.from && e.t <= d.trace_end)
+    if (!own.length) continue
+    const last = own[own.length - 1].t
+    return { t: back === 1 && d.trace_end >= end ? end : last, w }
+  }
+  return { t: end, w: windowFor(p, Math.max(0, end - 1)) }
+}
+
 /** The last value of a change-based series at or before t. */
 export function valueAt(points: [number, number][], t: number): number {
   let lo = 0

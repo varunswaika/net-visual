@@ -9,6 +9,7 @@ import { lastAtOrBefore, openingClock } from "../src/net-visual/components/timel
 import { createNetsim } from "../src/net-visual/core/netsim.ts"
 import * as link from "../src/net-visual/core/link.ts"
 import * as queue from "../src/net-visual/core/queue.ts"
+import * as tcp from "../src/net-visual/core/tcp.ts"
 
 const sim = await createNetsim(await readFile(new URL("../src/net-visual/core/netsim.wasm", import.meta.url)))
 
@@ -48,4 +49,39 @@ test("ALOHA opens just after its last collision, so lost frames are in view", ()
   const at = link.openingMoment(run)
   assert.ok(at <= link.linkDuration(pr.params, run))
   assert.ok(run.run.frames.some((f) => !f.ok && f.end_us === at))
+})
+
+test("every queue and link example opens after its first event", () => {
+  for (const pr of queue.PRESETS) {
+    const run = queue.runQueue(sim, pr.params)
+    const at = Math.min(queue.openingMoment(run), queue.runDuration(run))
+    assert.ok(at > 0, pr.id)
+    assert.ok(
+      lastAtOrBefore(
+        run.events.map((e) => e.t),
+        at,
+      ) >= 0,
+      pr.id,
+    )
+  }
+  for (const pr of link.PRESETS) {
+    const run = link.runLink(sim, pr.params)
+    const at = Math.min(link.openingMoment(run), link.linkDuration(pr.params, run))
+    assert.ok(lastAtOrBefore(link.eventTimes(run), at) >= 0, pr.id)
+  }
+})
+
+test("every TCP example opens on an event inside the window of trace it loads", () => {
+  for (const pr of tcp.PRESETS) {
+    const { t, w } = tcp.openingMoment(sim, pr.params)
+    const d = tcp.runWindow(sim, pr.params, w)
+    assert.ok(t >= w.from && t <= d.trace_end, pr.id)
+    assert.ok(
+      lastAtOrBefore(
+        d.events.map((e) => e.t),
+        t,
+      ) >= 0,
+      pr.id,
+    )
+  }
 })

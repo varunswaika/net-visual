@@ -40,6 +40,7 @@ import {
   algoName,
   mbps,
   runOverview,
+  openingMoment,
   runWindow,
   valueAt,
   windowFor,
@@ -128,12 +129,13 @@ const PHASE = { S: "slow start (growing fast)", A: "congestion avoidance (growin
 function TcpLoaded({ sim }: { sim: Netsim }) {
   const shared = useMemo(() => readHash<Shared>("tcp"), [])
   const first = PRESETS[0]
-  // The window of the trace needs a real time, so the end is the run's length here (see openingClock).
-  const startT = Math.min(openingClock(shared, shared?.t), (shared?.p ?? first.params).duration_us)
+  // With no share link, the end of the first example and the window of trace that ends there (see openingClock).
+  const [opening] = useState(() => (shared ? null : openingMoment(sim, first.params)))
+  const startT = opening ? opening.t : openingClock(shared, shared?.t)
   // The parameters and the window of the trace move together, so a window always belongs to its run.
   const [model, setModel] = useState<{ p: TcpParams; w: Window }>(() => {
     const p = shared?.p ?? first.params
-    return { p, w: windowFor(p, startT) }
+    return { p, w: opening ? opening.w : windowFor(p, startT) }
   })
   const params = model.p
   const [preset, setPreset] = useState<string>(shared ? "" : first.id)
@@ -240,12 +242,15 @@ function TcpLoaded({ sim }: { sim: Netsim }) {
   const loadPreset = (id: string) => {
     const pr = PRESETS.find((x) => x.id === id)
     if (!pr) return
-    apply(pr.params, pr.id, pr.params.duration_us)
+    const end = openingMoment(sim, pr.params)
+    setModel({ p: pr.params, w: end.w })
+    setPreset(pr.id)
+    keepFocus(root)
     setCmp(pr.compare ?? null)
     setPick(null)
     setTour(null)
     tl.pause()
-    tl.seek(pr.params.duration_us)
+    tl.seek(end.t)
   }
   // The article is memoised, so it gets a stable function that calls the latest loader.
   const loader = useRef(loadPreset)
