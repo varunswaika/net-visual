@@ -70,15 +70,14 @@ export function Transport({
           </Button>
         </span>
         <span className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={tl.home} aria-label="Go to the start" aria-keyshortcuts="Home">
-            Start
+          <Button variant="outline" size="sm" onClick={tl.home} aria-label="Restart: go to the start" aria-keyshortcuts="Home">
+            Restart
           </Button>
           <Button variant="outline" size="sm" onClick={tl.end} aria-label="Go to the end" aria-keyshortcuts="End">
             End
           </Button>
         </span>
       </div>
-      <p className="font-sans text-sm text-muted-foreground">Drag the round knob on the bar below to jump to any moment of the example.</p>
       <LabelledSlider
         label="Time bar: drag to jump to any moment of the example"
         valueText={format ? format(tl.t) : `${inUnit(us(tl.t), unit)} ${unit.name}`}
@@ -92,14 +91,10 @@ export function Transport({
         }}
       />
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-sans text-sm text-muted-foreground" data-nv-num>
-        <span aria-live="off">
+        <span aria-live="off" title={events !== null ? `A ${noun} is ${stepIs}.` : undefined}>
           {events !== null && (
             <>
               {Noun} {Math.max(0, tl.index + 1)} of {events}
-              <span>
-                {" "}
-                (a {noun} is {stepIs})
-              </span>
               {clock && "; "}
             </>
           )}
