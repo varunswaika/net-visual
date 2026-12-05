@@ -29,6 +29,19 @@ export interface Timeline {
 }
 
 /**
+ * Where a tool's clock opens. A share link opens at its own moment (the start
+ * when it names none, as the lessons' links do, so a reader can predict and
+ * then play). With no link the page opens on the finished run (or on `open`,
+ * a more telling moment the tool picks), so the first thing a visitor sees is
+ * a result; Restart and Play replay it. Infinity is
+ * the end of whatever run is on screen: the clock is clamped when read.
+ */
+export const openingClock = (shared: unknown, at?: number, open = Infinity): number => (shared ? (at ?? 0) : open)
+
+/** The end of whatever run is current, for `seek`: a preset loads finished, like the page. */
+export const END = Infinity
+
+/**
  * Reversible time over a precomputed trace. Playback moves a continuous
  * clock (so packets glide along their paths); stepping moves event by event,
  * including several events at the same instant. `rate` is simulated

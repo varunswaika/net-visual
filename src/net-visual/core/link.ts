@@ -334,6 +334,18 @@ export function runLink(sim: Netsim, p: LinkParams): LinkRun {
  * The run's length, in the model's own unit: µs for ALOHA, CSMA/CA and
  * switches, ns for CSMA/CD, ms for the spanning tree, and steps for the codes.
  */
+/**
+ * Where the page opens on this run, on the clock of `linkDuration`. For
+ * ALOHA, the end of the last collision, so the opening picture shows frames
+ * lost to overlap and not only the quiet end of the run; for every other
+ * mode, the end.
+ */
+export function openingMoment(r: LinkRun): number {
+  if (r.mode !== "aloha") return Infinity
+  const lost = r.run.frames.filter((f) => !f.ok)
+  return lost.length ? Math.max(...lost.map((f) => f.end_us)) : Infinity
+}
+
 export function linkDuration(p: LinkParams, r: LinkRun): number {
   switch (p.mode) {
     case "aloha":

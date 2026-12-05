@@ -20,7 +20,7 @@ import {
   TourCard,
   scrollBehavior,
 } from "../../components/ToolFrame"
-import { keepFocus, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, keepFocus, openingClock, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
 import {
   HTTP_LABS,
   HTTP_PRESETS,
@@ -106,7 +106,7 @@ export function HttpPanel({
   const n = run.events.length
   const times = useMemo(() => run.events.map((e) => e.t / 1000), [run])
   const duration = Math.max(1, run.stats.plt_ns / 1000)
-  const tl = useTimeline(times, duration, duration / PLAY_SECONDS, shared?.t ?? 0)
+  const tl = useTimeline(times, duration, duration / PLAY_SECONDS, openingClock(shared, shared?.t))
   const tNs = Math.round(tl.t * 1000)
   // Before the first event the pictures are empty, even where events fall at 0 ns.
   const figT = tl.index < 0 ? -1 : tNs
@@ -136,7 +136,7 @@ export function HttpPanel({
     setPreset(id)
     keepFocus(root)
   }
-  const load = (id: string, at = 0) => {
+  const load = (id: string, at = END) => {
     const pr = HTTP_PRESETS.find((q) => q.id === id)
     if (!pr) return
     apply(pr.params, pr.id)

@@ -40,12 +40,15 @@ export function WindowView({ p, s, t, started }: { p: RdtParams; s: Snapshot; t:
   const last = Math.min(n, Math.ceil((left + 1600) / (BOX + GAP)) + 8)
   const shown = Array.from({ length: Math.max(0, last - first) }, (_, k) => first + k)
 
+  // The first placement is instant: nothing moves before the reader acts.
+  const placed = useRef(false)
   useEffect(() => {
     const el = strip.current
     if (!el || el.scrollWidth <= el.clientWidth) return
     const target = x(s.base) - el.clientWidth / 3
     if (x(s.base) < el.scrollLeft + GUTTER || x(s.base + p.window) > el.scrollLeft + el.clientWidth - 20)
-      el.scrollTo({ left: Math.max(0, target), behavior: scrollBehavior() })
+      el.scrollTo({ left: Math.max(0, target), behavior: placed.current ? scrollBehavior() : "auto" })
+    placed.current = true
   }, [s.base, p.window])
 
   // Before the first event nothing has been sent, whatever the first snapshot says.

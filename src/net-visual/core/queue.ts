@@ -115,6 +115,22 @@ export interface SweepPoint {
 
 export const runQueue = (sim: Netsim, p: QueueParams) => sim.call<QueueRun>("queue", "run", p)
 
+/**
+ * Where the page opens on this run: the first moment the line is at its
+ * longest, so the opening picture has packets waiting, being sent and on the
+ * wire. A run where nothing ever waits opens at its end.
+ */
+export function openingMoment(run: QueueRun): number {
+  let most = 0
+  let at = Infinity
+  for (const e of run.events)
+    if (e.waiting > most) {
+      most = e.waiting
+      at = e.t
+    }
+  return at
+}
+
 export const sweepQueue = (sim: Netsim, base: QueueParams, rhos: number[], packets: number) =>
   sim.call<SweepPoint[]>("queue", "sweep", { base, rhos, packets })
 

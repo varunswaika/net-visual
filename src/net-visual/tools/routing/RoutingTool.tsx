@@ -20,7 +20,7 @@ import {
 } from "../../components/ToolFrame"
 import { TraceList } from "../../components/TraceList"
 import { Transport } from "../../components/Transport"
-import { keepFocus, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, keepFocus, openingClock, timelineKeys, useTimeline } from "../../components/timeline"
 import { loadNetsim } from "../../core/load"
 import type { Netsim } from "../../core/netsim"
 import {
@@ -137,7 +137,7 @@ function RoutingLoaded({ sim }: { sim: Netsim }) {
   const duration = useMemo(() => runDuration(run, p), [run, p])
   // A round of messages in about a second; with RIP's timer, a period in a second and a half.
   const timed = periodic(p)
-  const tl = useTimeline(times, duration, timed ? p.period_us / 1.5 : p.delay_us / 1.2, shared?.t ?? 0)
+  const tl = useTimeline(times, duration, timed ? p.period_us / 1.5 : p.delay_us / 1.2, openingClock(shared, shared?.t))
   const ls = p.algorithm === "ls"
   // Before the first event the page shows the starting state (event 0, where each router knows only its own links) and says nothing has happened.
   const started = tl.index >= 0
@@ -244,7 +244,7 @@ function RoutingLoaded({ sim }: { sim: Netsim }) {
     setLink(null)
     keepFocus(root)
   }
-  const load = (id: string, at = 0) => {
+  const load = (id: string, at = END) => {
     const pr = PRESETS.find((q) => q.id === id)
     if (!pr) return
     apply(pr.params, pr.id)

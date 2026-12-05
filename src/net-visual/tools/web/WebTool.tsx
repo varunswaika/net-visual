@@ -18,7 +18,7 @@ import {
   TourCard,
   scrollBehavior,
 } from "../../components/ToolFrame"
-import { keepFocus, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, keepFocus, openingClock, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
 import { LABS, PRESETS, SOURCE, TOUR, eventAt, fmtUs, runDns, type DnsRun, type WebMode, type WebParams } from "../../core/dns"
 import { isHttpMode, type HttpMode } from "../../core/http"
 import { loadNetsim } from "../../core/load"
@@ -139,7 +139,7 @@ function DnsPanel({
 
   const n = run.events.length
   const times = useMemo(() => run.events.map((_, i) => i), [run])
-  const tl = useTimeline(times, Math.max(1, n - 1), RATE, shared?.i ?? 0)
+  const tl = useTimeline(times, Math.max(1, n - 1), RATE, openingClock(shared, shared?.i))
   const index = Math.max(0, Math.min(n - 1, tl.index))
   const event = run.events[index]
   const clockUs = useCallback((x: number) => run.events[Math.max(0, Math.min(n - 1, Math.round(x)))]?.t ?? 0, [run, n])
@@ -165,13 +165,13 @@ function DnsPanel({
     setPreset(id)
     keepFocus(root)
   }
-  const load = (id: string, at = 0) => {
+  const load = (id: string, at = END) => {
     const pr = PRESETS.find((q) => q.id === id)
     if (!pr) return
     apply(pr.params, pr.id)
     tl.pause()
     // The clock counts events, so find the event at that moment in the run about to replace this one.
-    tl.seek(at > 0 ? eventAt(runDns(sim, pr.params.dns), at) : 0)
+    tl.seek(at === END ? END : at > 0 ? eventAt(runDns(sim, pr.params.dns), at) : 0)
   }
   // The article is memoised, so it gets a stable function that calls the latest loader.
   const loader = useRef(load)

@@ -73,14 +73,14 @@ export function Graph({
   const [box, width] = useWidth<HTMLDivElement>()
   const k = Math.min(2.3, Math.max(1, 760 / width))
   // The drawing's scale on screen (it is capped in height), and the drawing units that give 17px text at that scale.
+  // The cap is fixed, not a share of the window: inside a frame sized to its content the window is the page.
   // The margins grow with the labels, which changes the scale, so this settles in a few rounds.
-  const vh = typeof window === "undefined" ? 800 : window.innerHeight
   // On a phone the full-width drawing is too small for its labels and messages to stay apart, so
   // it is drawn taller instead: the routers' heights are stretched and the height cap is raised.
   const sy = width > 0 && width < 600 ? (crowded ? Math.min(3, 1170 / width) : Math.min(2.3, 900 / width)) : 1
   const HS = H * sy
   const tall = sy > 1 || crowded
-  const cap = tall ? 0.8 * vh : Math.min(0.55 * vh, 416)
+  const cap = tall ? 640 : 416
   let padX = 24
   let padY = 36
   let min = 17
@@ -196,7 +196,7 @@ export function Graph({
     <div ref={box}>
       <svg
         viewBox={`${-padX} ${-padY} ${W + 2 * padX} ${HS + 2 * padY}`}
-        className={cn("w-full touch-manipulation font-sans select-none", tall ? "max-h-[80vh]" : "max-h-[min(55vh,26rem)]")}
+        className={cn("w-full touch-manipulation font-sans select-none", tall ? "max-h-[40rem]" : "max-h-[26rem]")}
         role="group"
         aria-label="The network: routers, links and their costs"
       >

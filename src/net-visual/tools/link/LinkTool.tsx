@@ -19,7 +19,7 @@ import {
   scrollBehavior,
   sourceLine,
 } from "../../components/ToolFrame"
-import { keepFocus, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, keepFocus, openingClock, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
 import {
   LABS,
   MODES,
@@ -30,6 +30,7 @@ import {
   fmtTime,
   frameNs,
   linkDuration,
+  openingMoment,
   runLink,
   type LinkParams,
   type LinkRun,
@@ -312,7 +313,7 @@ function LinkLoaded({ sim }: { sim: Netsim }) {
 
   const times = useMemo(() => eventTimes(run), [run])
   const duration = useMemo(() => linkDuration(p, run), [p, run])
-  const tl = useTimeline(times, duration, rateFor(p, duration), shared?.t ?? 0)
+  const tl = useTimeline(times, duration, rateFor(p, duration), openingClock(shared, shared?.t, openingMoment(run)))
   const index = Math.max(0, tl.index)
   const event = run.run.events[index]
 
@@ -333,12 +334,12 @@ function LinkLoaded({ sim }: { sim: Netsim }) {
     setPreset(id)
     keepFocus(root)
   }
-  const load = (id: string, at = 0) => {
+  const load = (id: string, at = END) => {
     const pr = PRESETS.find((q) => q.id === id)
     if (!pr) return
     apply(pr.params, pr.id)
     tl.pause()
-    tl.seek(at)
+    tl.seek(at === END ? openingMoment(runLink(sim, pr.params)) : at)
   }
   // The article is memoised, so it gets a stable function that calls the latest loader.
   const loader = useRef(load)

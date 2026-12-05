@@ -20,7 +20,16 @@ import {
 } from "../../components/ToolFrame"
 import { TraceList } from "../../components/TraceList"
 import { Transport } from "../../components/Transport"
-import { formatTime, keepFocus, lastAtOrBefore, timeIn, timelineKeys, useTimeline, type Timeline } from "../../components/timeline"
+import {
+  formatTime,
+  keepFocus,
+  lastAtOrBefore,
+  openingClock,
+  timeIn,
+  timelineKeys,
+  useTimeline,
+  type Timeline,
+} from "../../components/timeline"
 import { loadNetsim } from "../../core/load"
 import type { Netsim } from "../../core/netsim"
 import { linkFor, readHash } from "../../core/share"
@@ -119,7 +128,8 @@ const PHASE = { S: "slow start (growing fast)", A: "congestion avoidance (growin
 function TcpLoaded({ sim }: { sim: Netsim }) {
   const shared = useMemo(() => readHash<Shared>("tcp"), [])
   const first = PRESETS[0]
-  const startT = shared?.t ?? 0
+  // The window of the trace needs a real time, so the end is the run's length here (see openingClock).
+  const startT = Math.min(openingClock(shared, shared?.t), (shared?.p ?? first.params).duration_us)
   // The parameters and the window of the trace move together, so a window always belongs to its run.
   const [model, setModel] = useState<{ p: TcpParams; w: Window }>(() => {
     const p = shared?.p ?? first.params
@@ -230,11 +240,12 @@ function TcpLoaded({ sim }: { sim: Netsim }) {
   const loadPreset = (id: string) => {
     const pr = PRESETS.find((x) => x.id === id)
     if (!pr) return
-    apply(pr.params, pr.id, 0)
+    apply(pr.params, pr.id, pr.params.duration_us)
     setCmp(pr.compare ?? null)
     setPick(null)
     setTour(null)
-    tl.home()
+    tl.pause()
+    tl.seek(pr.params.duration_us)
   }
   // The article is memoised, so it gets a stable function that calls the latest loader.
   const loader = useRef(loadPreset)
@@ -342,10 +353,9 @@ function TcpLoaded({ sim }: { sim: Netsim }) {
         />
         <figcaption className="max-w-(--site-measure) font-sans text-sm text-muted-foreground">
           Time runs left to right. Each line is a sender&apos;s window: how many packets it may have on the way at once, so a higher line
-          means a faster sender. The faint lines are the whole run, still to come; once Play starts, the part already played is drawn in
-          full colour and an upright line marks now. Where a line jumps up for a moment just after a loss, the sender is in fast recovery:
-          each repeated acknowledgement (the receiver's note of what it has got) lets it send one more packet while it waits for the lost
-          one to be resent. Select a point on the chart to jump there.
+          means a faster sender. The part played so far is in full colour, the rest faint, and an upright line marks now. Where a line jumps
+          up for a moment just after a loss, the sender is in fast recovery: each repeated acknowledgement (the receiver's note of what it
+          has got) lets it send one more packet while it waits for the lost one to be resent. Select a point on the chart to jump there.
         </figcaption>
       </figure>
       <AboutExample

@@ -19,7 +19,7 @@ import {
   scrollBehavior,
   sourceLine,
 } from "../../components/ToolFrame"
-import { keepFocus, spanIn, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, keepFocus, openingClock, spanIn, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
 import { loadNetsim } from "../../core/load"
 import type { Netsim } from "../../core/netsim"
 import {
@@ -27,6 +27,7 @@ import {
   MODES,
   PRESETS,
   TOUR,
+  openingMoment,
   runDuration,
   runQueue,
   type Mode,
@@ -123,7 +124,7 @@ function QueueLoaded({ sim }: { sim: Netsim }) {
   const duration = useMemo(() => runDuration(run), [run])
   // About three packets a second on the link at speed 1, or the whole run in five minutes if that is quicker.
   const meanTrans = (8e6 * p.flows.reduce((a, f) => a + f.size_bytes, 0)) / p.flows.length / p.rate_bps
-  const tl = useTimeline(times, duration, Math.max(meanTrans / 0.3, duration / 300), shared?.t ?? 0)
+  const tl = useTimeline(times, duration, Math.max(meanTrans / 0.3, duration / 300), openingClock(shared, shared?.t, openingMoment(run)))
   const index = Math.max(0, tl.index)
   const event = run.events[index]
 
@@ -150,13 +151,13 @@ function QueueLoaded({ sim }: { sim: Netsim }) {
     keepFocus(root)
   }
   const switchMode = (m: Mode) => setMode(m)
-  const load = (id: string, at = 0) => {
+  const load = (id: string, at = END) => {
     const pr = PRESETS.find((q) => q.id === id)
     if (!pr) return
     apply(pr.params, pr.id)
     switchMode(pr.mode)
     tl.pause()
-    tl.seek(at)
+    tl.seek(at === END ? openingMoment(runQueue(sim, pr.params)) : at)
   }
   // The article is memoised, so it gets a stable function that calls the latest loader.
   const loader = useRef(load)

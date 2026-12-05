@@ -147,7 +147,8 @@ export function Ladder(props: Props) {
       <div
         ref={scroller}
         className="relative overflow-x-hidden overflow-y-auto overscroll-contain"
-        style={{ height: height - head }}
+        // No taller than the run, so a short run shows whole with no empty band under it.
+        style={{ height: Math.min(height - head, total) }}
         onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
       >
         <svg

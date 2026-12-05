@@ -39,7 +39,7 @@ import {
 } from "../../components/ToolFrame"
 import { TraceList } from "../../components/TraceList"
 import { Transport } from "../../components/Transport"
-import { formatTime, keepFocus, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
+import { END, formatTime, keepFocus, openingClock, timeIn, timelineKeys, useTimeline } from "../../components/timeline"
 import { RdtAnalysis, RdtFrontier, RdtIntro, RdtInternals } from "./RdtArticle"
 import { plainRdt } from "./plain"
 import { WindowView } from "./WindowView"
@@ -112,10 +112,13 @@ function RdtLoaded({ sim }: { sim: Netsim }) {
   const times = useMemo(() => run?.events.map((e) => e.t) ?? [], [run])
   const duration = useMemo(() => (run ? runDuration(run) : 1), [run])
   const roundTrip = run ? run.theory.t_data_us + run.theory.rtt_us + run.theory.t_ack_us : 1
-  const tl = useTimeline(times, duration, roundTrip / 2.5, shared?.t ?? 0)
+  const tl = useTimeline(times, duration, roundTrip / 2.5, openingClock(shared, shared?.t))
 
-  const ladderHeight = 320
-  const usPerPx = Math.max(0.01, Math.min(duration, Math.max(roundTrip, 1) * 3.2) / (ladderHeight - 60) / zoom)
+  // A run of up to four round trips fits whole; a longer one shows about three at a time and scrolls.
+  // The lanes lose 112px to labels and margins.
+  const ladderHeight = 400
+  const inView = duration <= Math.max(roundTrip, 1) * 4 ? duration : Math.max(roundTrip, 1) * 3.2
+  const usPerPx = Math.max(0.01, inView / (ladderHeight - 112) / zoom)
 
   const apply = (p: RdtParams, id = "") => {
     setParams(p)
@@ -266,16 +269,18 @@ function RdtLoaded({ sim }: { sim: Netsim }) {
         <figcaption className="font-sans text-sm text-muted-foreground">
           Sender on the left, receiver on the right, time running down. A band from the sender to the receiver is a data packet, named by
           its sequence number (its place in the order, counting from 0); a band back is an acknowledgement (ACK) that it arrived. A red
-          cross is a packet lost on the way. Once Play starts, a dotted line marks now.
+          cross is a packet lost on the way. A dotted line marks now.
         </figcaption>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-sm text-muted-foreground">
           {started && <span className="mr-auto">Select a packet to see its header, drop it or delay it.</span>}
-          <Button variant="outline" size="xs" onClick={() => setZoom(zoom / 1.6)}>
-            Zoom out: more time in view
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => setZoom(zoom * 1.6)}>
-            Zoom in: less time in view
-          </Button>
+          <span className="flex gap-2">
+            <Button variant="outline" size="xs" onClick={() => setZoom(zoom / 1.6)} aria-label="Zoom out: more time in view">
+              Zoom out
+            </Button>
+            <Button variant="outline" size="xs" onClick={() => setZoom(zoom * 1.6)} aria-label="Zoom in: less time in view">
+              Zoom in
+            </Button>
+          </span>
         </div>
         {flight && (
           <div className="space-y-2 border-t border-border pt-3">
@@ -340,7 +345,8 @@ function RdtLoaded({ sim }: { sim: Netsim }) {
             const pr = PRESETS.find((x) => x.id === id)
             if (pr) {
               apply(pr.params, pr.id)
-              tl.home()
+              tl.pause()
+              tl.seek(END)
             }
           }}
         >
