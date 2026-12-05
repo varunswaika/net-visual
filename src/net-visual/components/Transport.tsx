@@ -51,7 +51,7 @@ export function Transport({
   const atEnd = tl.t >= tl.duration && tl.duration > 0
   const unit = inMs ? { name: "milliseconds", per: 1e3, digits: 1 } : runUnit(us(tl.duration))
   const time = format
-    ? `${format(tl.t)} of ${format(tl.duration).replace(/^[a-z ]+/, "")}${timeIs ? ` (${timeIs})` : ""}`
+    ? `${format(tl.t)} of ${format(tl.duration).replace(/^[a-z ]+/, "")}`
     : `${inUnit(us(tl.t), unit)} of ${inUnit(us(tl.duration), unit)} ${unit.name}`
   const Noun = noun[0].toUpperCase() + noun.slice(1)
   return (
@@ -91,7 +91,13 @@ export function Transport({
         }}
       />
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-sans text-sm text-muted-foreground" data-nv-num>
-        <span aria-live="off" title={events !== null ? `A ${noun} is ${stepIs}.` : undefined}>
+        <span
+          aria-live="off"
+          title={
+            [events !== null && `A ${noun} is ${stepIs}.`, timeIs && `A ${timeIs.replace(/^an? /, "")}.`].filter(Boolean).join(" ") ||
+            undefined
+          }
+        >
           {events !== null && (
             <>
               {Noun} {Math.max(0, tl.index + 1)} of {events}

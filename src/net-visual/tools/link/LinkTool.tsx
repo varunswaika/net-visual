@@ -157,7 +157,7 @@ const SLICE = 200
 
 const HELP: Record<Mode, string> = {
   aloha:
-    "One row per station (S1, S2 and so on), time left to right in milliseconds (ms). The picture shows 12 frame times at a time (8 on a phone; a frame time is how long one frame takes to send) and slides along as the run plays. A frame is drawn as a bar while it is sent, with its number (#0 is the first): blue while it is sent, green when it got through, red when another frame overlapped it. The bottom row, air, is the channel as a receiver hears it, every frame at once. Once frames appear, a pale band marks the latest frame's vulnerable window: any other frame starting inside it destroys this one.",
+    "One row per station (S1, S2 and so on), time left to right in milliseconds (ms). The picture shows 12 frame times at a time (8 on a phone; a frame time is how long one frame takes to send) and slides along as the run plays. The bottom row, air, is the channel as a receiver hears it, every frame at once. The pale band is the latest frame's vulnerable window: any other frame starting inside it destroys this one.",
   csmacd:
     "Position along the cable across, time down. Each transmission spreads both ways along the cable at the speed of the signal, so it fills a widening band; a station hears another only once that band reaches its line. Red is the jam after a collision is heard.",
   csmaca:
